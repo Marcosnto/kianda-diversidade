@@ -1,6 +1,11 @@
 import "server-only";
 
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import {
+  EMAIL_BRAND_DARK,
+  EMAIL_BRAND_LIGHT,
+  renderEmailLayout,
+} from "@workspace/db/email-layout";
 
 const region = process.env.AWS_SES_REGION ?? "sa-east-1";
 
@@ -59,4 +64,66 @@ export async function sendEmail({ to, subject, html, text }: SendEmailParams) {
       },
     }),
   );
+}
+
+function getSiteUrl() {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
+  if (explicit) return explicit.replace(/\/+$/, "");
+
+  const vercel = process.env.VERCEL_URL;
+  if (vercel) return `https://${vercel}`;
+
+  return "http://localhost:3001";
+}
+
+/**
+ * Envia o e-mail de confirmação de inscrição na newsletter.
+ * Mesmo conteúdo do envio feito pelo site, para que o reenvio pelo painel
+ * produza exatamente o mesmo e-mail.
+ */
+export async function sendNewsletterConfirmation({
+  to,
+  token,
+}: {
+  to: string;
+  token: string;
+}) {
+  const siteUrl = getSiteUrl();
+  const confirmUrl = `${siteUrl}/newsletter/confirmar?token=${encodeURIComponent(token)}`;
+
+  const text = [
+    "Oi! Falta só um passo para você receber as novidades da Kianda Diversidade.",
+    "",
+    `Confirme sua inscrição acessando: ${confirmUrl}`,
+    "",
+    "Se você não fez essa inscrição, basta ignorar este e-mail.",
+    "",
+    "Kianda Diversidade",
+  ].join("\n");
+
+  const bodyHtml = `
+		<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">Oi!</p>
+		<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">
+			Falta só um passo para você receber as novidades da Kianda Diversidade.
+		</p>
+		<p style="margin: 0 0 16px;">
+			<a href="${confirmUrl}" style="display: inline-block; background: ${EMAIL_BRAND_DARK}; color: ${EMAIL_BRAND_LIGHT}; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+				Confirmar inscrição
+			</a>
+		</p>
+		<p style="margin: 0; font-size: 15px; line-height: 1.65; color: #374151;">
+			Se você não fez essa inscrição, basta ignorar este e-mail.
+		</p>
+	`;
+
+  await sendEmail({
+    to: [to],
+    subject: "Confirme sua inscrição na Kianda Diversidade",
+    html: renderEmailLayout({
+      siteUrl,
+      bodyHtml,
+      title: "Confirme sua inscrição na Kianda Diversidade",
+    }),
+    text,
+  });
 }

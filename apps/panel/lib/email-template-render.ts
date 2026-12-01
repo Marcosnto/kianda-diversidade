@@ -5,11 +5,18 @@
  * momento do envio. Parágrafos são separados por linha em branco.
  */
 
+import {
+  EMAIL_BRAND_DARK,
+  renderEmailLayout,
+} from "@workspace/db/email-layout";
+
 export type EmailTemplateData = {
   siteName: string;
   siteUrl: string;
   year: number;
   unsubscribeUrl?: string;
+  /** Assunto do e-mail, usado no título do documento e na pré-visualização. */
+  subject?: string;
 };
 
 export const EMAIL_TEMPLATE_PLACEHOLDERS = [
@@ -62,20 +69,19 @@ export function renderEmailHtml(template: string, data: EmailTemplateData) {
         .replace(
           /(https?:\/\/[^\s<]+)/g,
           (url) =>
-            `<a href="${url}" style="color: #273618; text-decoration: underline;">${url}</a>`,
+            `<a href="${url}" style="color: ${EMAIL_BRAND_DARK}; text-decoration: underline;">${url}</a>`,
         );
 
       return `<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">${html}</p>`;
     })
     .join("");
 
-  return `
-		<div style="background: #f3f1e4; padding: 32px 16px; font-family: Arial, Helvetica, sans-serif;">
-			<div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 32px;">
-				${paragraphs}
-			</div>
-		</div>
-	`;
+  return renderEmailLayout({
+    siteUrl: data.siteUrl,
+    bodyHtml: paragraphs,
+    unsubscribeUrl: data.unsubscribeUrl,
+    title: data.subject ?? data.siteName,
+  });
 }
 
 export function renderEmail(

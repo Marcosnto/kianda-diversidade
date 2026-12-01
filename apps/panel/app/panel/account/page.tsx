@@ -41,12 +41,14 @@ export default async function AccountPage() {
     getCurrentDatabaseUser(),
     getAuthorizationContext(),
   ]);
-  const role = authorization ? getPrimaryRole(authorization) : "patient";
-  const roleLabel = {
-    administrator: "Administrador",
-    author: "Autor",
-    patient: "Paciente",
-  }[role];
+  const role = authorization ? getPrimaryRole(authorization) : null;
+  const roleLabel = role
+    ? {
+        administrator: "Administrador",
+        author: "Autor",
+        patient: "Paciente",
+      }[role]
+    : "Sem perfil";
 
   return (
 		<div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-6">

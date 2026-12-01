@@ -1,5 +1,10 @@
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
 import {
+	EMAIL_BRAND_DARK,
+	EMAIL_BRAND_LIGHT,
+	renderEmailLayout,
+} from "@workspace/db/email-layout";
+import {
 	EMAIL_TEMPLATE_KEYS,
 	getEmailTemplateOrDefault,
 } from "@workspace/db/email-templates";
@@ -67,19 +72,24 @@ export async function sendNewsletterConfirmation({
 		"Kianda Diversidade",
 	].join("\n");
 
-	const htmlBody = `
-		<div style="font-family: Arial, sans-serif; color: #273618; line-height: 1.6;">
-			<p>Oi!</p>
-			<p>Falta só um passo para você receber as novidades da Kianda Diversidade.</p>
-			<p>
-				<a href="${confirmUrl}" style="display: inline-block; background: #273618; color: #f3f1e4; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+	const htmlBody = renderEmailLayout({
+		siteUrl: getSiteUrl(),
+		title: "Confirme sua inscrição na Kianda Diversidade",
+		bodyHtml: `
+			<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">Oi!</p>
+			<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">
+				Falta só um passo para você receber as novidades da Kianda Diversidade.
+			</p>
+			<p style="margin: 0 0 16px;">
+				<a href="${confirmUrl}" style="display: inline-block; background: ${EMAIL_BRAND_DARK}; color: ${EMAIL_BRAND_LIGHT}; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
 					Confirmar inscrição
 				</a>
 			</p>
-			<p>Se você não fez essa inscrição, basta ignorar este e-mail.</p>
-			<p>Kianda Diversidade</p>
-		</div>
-	`;
+			<p style="margin: 0; font-size: 15px; line-height: 1.65; color: #374151;">
+				Se você não fez essa inscrição, basta ignorar este e-mail.
+			</p>
+		`,
+	});
 
 	try {
 		await getClient().send(
@@ -138,6 +148,7 @@ export async function sendWelcomeEmail({
 		siteUrl,
 		year: new Date().getFullYear(),
 		unsubscribeUrl,
+		subject: template.subject,
 	});
 
 	try {

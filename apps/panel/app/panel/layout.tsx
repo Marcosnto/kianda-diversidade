@@ -34,11 +34,13 @@ export default async function RootLayout({
 
 	const user = await getCurrentDatabaseUser();
 	const role = getPrimaryRole(authorization);
-	const roleLabel = {
-		administrator: "Administrador",
-		author: "Autor",
-		patient: "Paciente",
-	}[role];
+	const roleLabel = role
+		? {
+				administrator: "Administrador",
+				author: "Autor",
+				patient: "Paciente",
+			}[role]
+		: "Sem perfil";
 	const userData = {
 		name: user.name,
 		email: user.email || "E-mail não informado",

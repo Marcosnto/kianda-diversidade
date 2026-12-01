@@ -3,6 +3,7 @@ export * from "./articles";
 export * from "./authors";
 export * from "./categories";
 export * from "./contact-channels";
+export * from "./email-layout";
 export * from "./email-templates";
 export * from "./media";
 export * from "./newsletter";

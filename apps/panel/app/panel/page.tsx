@@ -15,12 +15,17 @@ const ROLE_CONTENT = {
     title: "Olá!",
     description: "Seu perfil de paciente está ativo.",
   },
+  none: {
+    title: "Olá!",
+    description:
+      "Seu perfil de acesso ainda não foi atribuído. Aguarde a liberação por um administrador.",
+  },
 };
 
 export default async function Panel() {
   const authorization = await getAuthorizationContext();
-  const role = authorization ? getPrimaryRole(authorization) : "patient";
-  const content = ROLE_CONTENT[role];
+  const role = authorization ? getPrimaryRole(authorization) : null;
+  const content = ROLE_CONTENT[role ?? "none"];
 
   return (
     <div className="flex flex-1 flex-col gap-2 p-4 sm:p-6">

@@ -10,6 +10,11 @@
  * - `{{ano}}`      → ano atual
  */
 
+import {
+  EMAIL_BRAND_DARK,
+  renderEmailLayout,
+} from "@workspace/db/email-layout";
+
 export type NewsletterTemplateArticle = {
   id: string;
   title: string;
@@ -166,34 +171,12 @@ export function renderNewsletterHtml(
     })
     .join("");
 
-  return `<!doctype html>
-<html lang="pt-BR">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>${escapeHtml(data.title)}</title>
-	</head>
-	<body style="margin: 0; padding: 0; background: #f3f1e4;">
-		<div style="display: none; max-height: 0; overflow: hidden;">${escapeHtml(data.title)}</div>
-		<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f3f1e4; padding: 24px 12px;">
-			<tr>
-				<td align="center">
-					<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background: #ffffff; border-radius: 12px; padding: 32px; font-family: Arial, Helvetica, sans-serif;">
-						<tr>
-							<td>
-								<p style="margin: 0 0 24px; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: #273618; font-weight: 700;">Kianda Diversidade</p>
-								<h1 style="margin: 0 0 24px; font-size: 26px; line-height: 1.25; color: #273618;">${escapeHtml(data.title)}</h1>
-								${body}
-								<p style="margin: 32px 0 0; font-size: 12px; line-height: 1.6; color: #9ca3af;">
-									Você recebe este e-mail porque se inscreveu na newsletter da Kianda Diversidade.
-									<a href="${escapeHtml(unsubscribeUrl(data))}" style="color: #9ca3af;">Cancelar inscrição</a>
-								</p>
-							</td>
-						</tr>
-					</table>
-				</td>
-			</tr>
-		</table>
-	</body>
-</html>`;
+  const heading = `<h1 style="margin: 0 0 24px; font-size: 26px; line-height: 1.25; color: ${EMAIL_BRAND_DARK};">${escapeHtml(data.title)}</h1>`;
+
+  return renderEmailLayout({
+    siteUrl: data.siteUrl,
+    bodyHtml: `${heading}${body}`,
+    unsubscribeUrl: unsubscribeUrl(data),
+    title: data.title,
+  });
 }

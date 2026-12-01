@@ -34,8 +34,9 @@ export function WelcomeTemplateForm({
         siteUrl,
         year: new Date().getFullYear(),
         unsubscribeUrl: `${siteUrl}/newsletter/descadastrar?token=exemplo`,
+        subject,
       }),
-    [body, siteUrl],
+    [body, siteUrl, subject],
   );
 
   const insertPlaceholder = (token: string) => {

@@ -112,10 +112,19 @@ export function hasRole(authorization: AuthorizationContext, role: AppRole) {
   return authorization.roles.includes(role);
 }
 
-export function getPrimaryRole(authorization: AuthorizationContext) {
+export type PrimaryRole = AppRole | null;
+
+/**
+ * Retorna o perfil principal do usuário ou `null` quando nenhum perfil foi
+ * atribuído ainda (o administrador precisa atribuir um perfil manualmente).
+ */
+export function getPrimaryRole(
+  authorization: AuthorizationContext,
+): PrimaryRole {
   if (hasRole(authorization, "administrator")) return "administrator";
   if (hasRole(authorization, "author")) return "author";
-  return "patient";
+  if (hasRole(authorization, "patient")) return "patient";
+  return null;
 }
 
 export function canManageOwnedResource({

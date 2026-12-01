@@ -115,6 +115,38 @@ export async function deleteSubscriber(id: string) {
 	await prisma.newsletterSubscriber.delete({ where: { id } });
 }
 
+export type ResendConfirmationResult =
+  | { status: "sent"; email: string; token: string }
+  | { status: "already_confirmed"; email: string }
+  | { status: "not_found" };
+
+/**
+ * Gera um novo token de confirmação para um inscrito ainda não confirmado.
+ * Usado pelo painel para reenviar o e-mail quando ele não chegou.
+ */
+export async function prepareConfirmationResend(
+  id: string,
+): Promise<ResendConfirmationResult> {
+  const subscriber = await prisma.newsletterSubscriber.findUnique({
+    where: { id },
+  });
+
+  if (!subscriber) return { status: "not_found" };
+
+  if (subscriber.is_confirmed) {
+    return { status: "already_confirmed", email: subscriber.email };
+  }
+
+  const token = crypto.randomUUID();
+
+  await prisma.newsletterSubscriber.update({
+    where: { id: subscriber.id },
+    data: { confirmation_token: token },
+  });
+
+  return { status: "sent", email: subscriber.email, token };
+}
+
 export async function listConfirmedSubscriberEmails() {
 	const subscribers = await prisma.newsletterSubscriber.findMany({
 		where: { is_confirmed: true },

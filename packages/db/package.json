@@ -32,6 +32,7 @@
     "./article-status": "./src/article-status.ts",
     "./categories": "./src/categories.ts",
     "./contact-channels": "./src/contact-channels.ts",
+    "./email-layout": "./src/email-layout.ts",
     "./email-templates": "./src/email-templates.ts",
     "./media": "./src/media.ts",
     "./newsletter": "./src/newsletter.ts",
