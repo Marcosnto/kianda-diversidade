@@ -5,7 +5,6 @@
  * envio e também na pré-visualização exibida no painel:
  *
  * - `{{titulo}}`   → título da edição (assunto do e-mail)
- * - `{{saudacao}}` → saudação inicial
  * - `{{postagens}}` → lista das postagens selecionadas
  * - `{{ano}}`      → ano atual
  */
@@ -26,7 +25,6 @@ export type NewsletterTemplateArticle = {
 
 export type NewsletterTemplateData = {
   title: string;
-  greeting: string;
   articles: NewsletterTemplateArticle[];
   year: number;
   siteUrl: string;
@@ -40,25 +38,16 @@ function unsubscribeUrl(data: NewsletterTemplateData) {
 
 export const NEWSLETTER_TEMPLATE_PLACEHOLDERS = [
   { token: "{{titulo}}", description: "Título da edição" },
-  { token: "{{saudacao}}", description: "Saudação inicial" },
   { token: "{{postagens}}", description: "Lista de postagens" },
   { token: "{{ano}}", description: "Ano atual" },
 ] as const;
 
-export const DEFAULT_NEWSLETTER_GREETING =
-  "Oi! Separamos as novidades mais recentes da Kianda Diversidade para você.";
-
 export function buildDefaultNewsletterTemplate() {
   return [
-    "{{saudacao}}",
-    "",
     "{{postagens}}",
     "",
     "Boa leitura!",
     "Equipe Kianda Diversidade",
-    "",
-    "Você recebe este e-mail porque se inscreveu na newsletter da Kianda Diversidade.",
-    "© {{ano}} Kianda Diversidade",
   ].join("\n");
 }
 
@@ -122,7 +111,6 @@ function fillPlaceholders(
 ) {
   return template
     .replaceAll("{{titulo}}", data.title)
-    .replaceAll("{{saudacao}}", data.greeting)
     .replaceAll("{{postagens}}", values.articlesText)
     .replaceAll("{{ano}}", String(data.year));
 }

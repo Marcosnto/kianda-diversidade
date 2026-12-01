@@ -49,20 +49,14 @@ export const DEFAULT_WELCOME_BODY = [
 export const DEFAULT_NEWSLETTER_SUBJECT = "Novidades da Kianda Diversidade";
 
 export const DEFAULT_NEWSLETTER_BODY = [
-	"{{saudacao}}",
-	"",
 	"{{postagens}}",
 	"",
 	"Boa leitura!",
 	"Equipe Kianda Diversidade",
-	"",
-	"Você recebe este e-mail porque se inscreveu na newsletter da Kianda Diversidade.",
-	"© {{ano}} Kianda Diversidade",
 ].join("\n");
 
 export const NEWSLETTER_EMAIL_PLACEHOLDERS = [
 	{ token: "{{titulo}}", description: "Título da edição" },
-	{ token: "{{saudacao}}", description: "Saudação inicial" },
 	{ token: "{{postagens}}", description: "Lista de postagens" },
 	{ token: "{{ano}}", description: "Ano atual" },
 ] as const;

@@ -14,7 +14,6 @@ import { PERMISSIONS, requirePermission } from "@/lib/authorization";
 import { isEmailConfigured, sendEmail } from "@/lib/email";
 import {
   buildDefaultNewsletterTemplate,
-  DEFAULT_NEWSLETTER_GREETING,
   type NewsletterTemplateArticle,
   renderNewsletterHtml,
   renderNewsletterText,
@@ -32,7 +31,6 @@ export type NewsletterSelectionInput = {
 
 export type NewsletterPreview = {
   title: string;
-  greeting: string;
   articles: NewsletterArticlePreview[];
   html: string;
   text: string;
@@ -107,7 +105,6 @@ async function resolveArticles(input: NewsletterSelectionInput) {
  */
 export async function saveNewsletterTemplateAction(input: {
   title: string;
-  greeting: string;
   template: string;
 }): Promise<SaveNewsletterTemplateResult> {
   try {
@@ -153,21 +150,18 @@ export async function saveNewsletterTemplateAction(input: {
 
 export async function previewNewsletterAction(input: {
   title: string;
-  greeting: string;
   template: string;
   selection: NewsletterSelectionInput;
 }): Promise<NewsletterPreview> {
   await requirePermission(PERMISSIONS.manageSite);
 
   const title = input.title.trim() || "Novidades da Kianda Diversidade";
-  const greeting = input.greeting.trim() || DEFAULT_NEWSLETTER_GREETING;
   const template = input.template.trim() || buildDefaultNewsletterTemplate();
   const articles = await resolveArticles(input.selection);
   const recipients = await listNewsletterRecipients();
 
   const data = {
     title,
-    greeting,
     articles,
     year: new Date().getFullYear(),
     siteUrl: getSiteUrl(),
@@ -175,7 +169,6 @@ export async function previewNewsletterAction(input: {
 
   return {
     title,
-    greeting,
     articles,
     html: renderNewsletterHtml(template, data),
     text: renderNewsletterText(template, data),
@@ -186,7 +179,6 @@ export async function previewNewsletterAction(input: {
 
 export async function sendNewsletterAction(input: {
   title: string;
-  greeting: string;
   template: string;
   selection: NewsletterSelectionInput;
 }): Promise<NewsletterSendResult> {
@@ -222,7 +214,6 @@ export async function sendNewsletterAction(input: {
       };
     }
 
-    const greeting = input.greeting.trim() || DEFAULT_NEWSLETTER_GREETING;
     const template = input.template.trim() || buildDefaultNewsletterTemplate();
     const year = new Date().getFullYear();
     const siteUrl = getSiteUrl();
@@ -239,7 +230,6 @@ export async function sendNewsletterAction(input: {
 
       const data = {
         title,
-        greeting,
         articles,
         year,
         siteUrl,

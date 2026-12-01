@@ -19,10 +19,7 @@ import { Eye, Loader2, Save, Send } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { LoadingButton } from "@/components/loading-button";
-import {
-  DEFAULT_NEWSLETTER_GREETING,
-  NEWSLETTER_TEMPLATE_PLACEHOLDERS,
-} from "@/lib/newsletter-template";
+import { NEWSLETTER_TEMPLATE_PLACEHOLDERS } from "@/lib/newsletter-template";
 import {
   type NewsletterPreview,
   previewNewsletterAction,
@@ -52,7 +49,6 @@ export function NewsletterCampaignForm({
   );
 
   const [title, setTitle] = useState(defaultTitle);
-  const [greeting, setGreeting] = useState(DEFAULT_NEWSLETTER_GREETING);
   const [template, setTemplate] = useState(defaultTemplate);
   const [mode, setMode] = useState<SelectionMode>("latest");
   const [latestCount, setLatestCount] = useState(3);
@@ -65,7 +61,6 @@ export function NewsletterCampaignForm({
 
   const buildInput = () => ({
     title,
-    greeting,
     template,
     selection: {
       mode,
@@ -129,7 +124,6 @@ export function NewsletterCampaignForm({
     startSaving(async () => {
       const result = await saveNewsletterTemplateAction({
         title,
-        greeting,
         template,
       });
 
@@ -190,19 +184,6 @@ export function NewsletterCampaignForm({
                 }}
                 placeholder="Novidades da Kianda Diversidade"
                 value={title}
-              />
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="newsletter-greeting">Saudação inicial</Label>
-              <Input
-                id="newsletter-greeting"
-                onChange={(event) => {
-                  setGreeting(event.target.value);
-                  setPreview(null);
-                }}
-                placeholder={DEFAULT_NEWSLETTER_GREETING}
-                value={greeting}
               />
             </div>
 
