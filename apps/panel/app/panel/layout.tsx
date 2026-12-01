@@ -1,3 +1,4 @@
+import { getUserEmailConfirmationState } from "@workspace/db/users";
 import { Separator } from "@workspace/ui/components/separator";
 import {
 	SidebarInset,
@@ -8,7 +9,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { PanelBreadcrumb } from "@/components/panel-breadcrumb";
-import { ThemeToggle } from "@/components/theme-toggle";
 import {
 	getAuthorizationContext,
 	getPrimaryRole,
@@ -18,6 +18,7 @@ import {
 	PERMISSIONS,
 } from "@/lib/authorization";
 import { getCurrentDatabaseUser } from "@/lib/current-user";
+import { EmailConfirmationBanner } from "./email-confirmation-banner";
 
 export const metadata: Metadata = {
 	title: "Painel Kianda Diversidade",
@@ -33,6 +34,20 @@ export default async function RootLayout({
 	if (!authorization) redirect("/auth/login");
 
 	const user = await getCurrentDatabaseUser();
+	const confirmation = await getUserEmailConfirmationState(user.id);
+	const isAdministrator = hasRole(authorization, "administrator");
+
+	// Bloqueio total: sem e-mail cadastrado ou sem confirmação, o painel fica
+	// inacessível. Administradores ficam isentos para não travar a gestão do
+	// site caso o envio de e-mails esteja indisponível.
+	const needsEmailStep = Boolean(
+		confirmation && (!confirmation.hasEmail || !confirmation.isConfirmed),
+	);
+
+	if (needsEmailStep && !isAdministrator) {
+		redirect("/confirmar-email/pendente");
+	}
+
 	const role = getPrimaryRole(authorization);
 	const roleLabel = role
 		? {
@@ -80,6 +95,14 @@ export default async function RootLayout({
 						<ThemeToggle />
 					</div> */}
 				</header>
+				{needsEmailStep && confirmation?.email && (
+					<div className="pt-4">
+						<EmailConfirmationBanner
+							email={confirmation.email}
+							userId={user.id}
+						/>
+					</div>
+				)}
 				{children}
 			</SidebarInset>
 		</SidebarProvider>

@@ -1,6 +1,6 @@
-import { getAuthorizationContext, getPrimaryRole } from "@/lib/authorization";
 import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
+import { getAuthorizationContext, getPrimaryRole } from "@/lib/authorization";
 
 const ROLE_CONTENT = {
   administrator: {

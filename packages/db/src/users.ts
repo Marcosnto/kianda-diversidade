@@ -31,6 +31,8 @@ export async function upsertAuthUser(input: UpsertAuthUserInput) {
       name: input.name,
       email: input.email,
       picture: input.picture,
+      // Novos cadastros começam sem e-mail confirmado.
+      email_confirmed_at: null,
     },
     update: {
       name: input.name,
@@ -81,6 +83,136 @@ export async function getUserById(id: string) {
 
 export async function deleteUser(id: string) {
   await prisma.user.delete({ where: { id } });
+}
+
+export type UserEmailConfirmationState = {
+  /** `true` quando o e-mail já foi confirmado. */
+  isConfirmed: boolean;
+  /** `true` quando há e-mail cadastrado para confirmar. */
+  hasEmail: boolean;
+  email: string | null;
+  confirmedAt: Date | null;
+};
+
+/**
+ * Situação da confirmação de e-mail do usuário.
+ * Usuários sem e-mail são tratados como confirmados (nada a validar).
+ */
+export async function getUserEmailConfirmationState(
+  userId: string,
+): Promise<UserEmailConfirmationState | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      email: true,
+      email_confirmed_at: true,
+      email_confirmation_token: true,
+    },
+  });
+
+  if (!user) return null;
+
+  return {
+    isConfirmed: Boolean(user.email_confirmed_at),
+    hasEmail: Boolean(user.email),
+    email: user.email,
+    confirmedAt: user.email_confirmed_at,
+  };
+}
+
+/**
+ * Gera (ou reutiliza) o token de confirmação de e-mail do usuário.
+ * Retorna `null` quando o usuário não existe ou não tem e-mail.
+ */
+export async function prepareUserEmailConfirmation(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      email_confirmed_at: true,
+      email_confirmation_token: true,
+    },
+  });
+
+  if (!user?.email) return null;
+  if (user.email_confirmed_at) {
+    return { status: "already_confirmed" as const, email: user.email };
+  }
+
+  const token = user.email_confirmation_token ?? crypto.randomUUID();
+
+  if (!user.email_confirmation_token) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { email_confirmation_token: token },
+    });
+  }
+
+  return { status: "pending" as const, email: user.email, name: user.name, token };
+}
+
+/**
+ * Confirma o e-mail a partir do token recebido na mensagem.
+ * Retorna o usuário confirmado ou `null` quando o token é inválido.
+ */
+export async function confirmUserEmail(token: string) {
+  const user = await prisma.user.findUnique({
+    where: { email_confirmation_token: token },
+    select: { id: true, name: true, email: true },
+  });
+
+  if (!user) return null;
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      email_confirmed_at: new Date(),
+      email_confirmation_token: null,
+    },
+  });
+
+  return user;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Define o e-mail do usuário e reinicia a confirmação.
+ *
+ * O endereço anterior fica sem efeito: o novo precisa ser confirmado, e um
+ * token pendente é descartado para que links antigos não confirmem o novo
+ * endereço.
+ */
+export async function setUserEmail(userId: string, email: string) {
+  const normalized = email.trim().toLowerCase();
+
+  if (!EMAIL_PATTERN.test(normalized)) {
+    throw new Error("Informe um e-mail válido.");
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true },
+  });
+
+  if (!user) throw new Error("Usuário não encontrado.");
+
+  if (user.email === normalized) {
+    return { changed: false, email: normalized };
+  }
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      email: normalized,
+      email_confirmed_at: null,
+      email_confirmation_token: null,
+    },
+  });
+
+  return { changed: true, email: normalized };
 }
 
 export async function updateAuthorProfile(

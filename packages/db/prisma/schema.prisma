@@ -47,6 +47,8 @@ model User {
   threads    String?
   lattes     String?
   academia   String?
+  email_confirmed_at       DateTime?
+  email_confirmation_token String?   @unique
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 

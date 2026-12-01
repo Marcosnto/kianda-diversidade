@@ -17,6 +17,13 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+	// Confirmação de e-mail é acessada pelo link enviado por e-mail, sem sessão.
+	// A página de pendência exige sessão, mas não deve passar pelo bloqueio do
+	// layout do painel (que redirecionaria em loop).
+	if (request.nextUrl.pathname.startsWith("/confirmar-email")) {
+		return NextResponse.next();
+	}
+
   if (request.nextUrl.pathname === "/" && session) {
     return NextResponse.redirect(new URL("/panel", request.url));
   }

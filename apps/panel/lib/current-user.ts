@@ -1,5 +1,9 @@
-import { upsertAuthUser } from "@workspace/db/users";
+import {
+  prepareUserEmailConfirmation,
+  upsertAuthUser,
+} from "@workspace/db/users";
 import { auth0 } from "@/lib/auth0";
+import { sendUserEmailConfirmation } from "@/lib/email";
 
 function optionalString(value: unknown) {
   return typeof value === "string" && value.trim() ? value : null;
@@ -35,10 +39,42 @@ export async function getCurrentDatabaseUser() {
     throw new Error("Usuário não autenticado.");
   }
 
-  return upsertAuthUser({
+  const user = await upsertAuthUser({
     auth0_id: auth0Id,
     name: getCurrentUserName(sessionUser),
     email: optionalString(sessionUser.email),
     picture: optionalString(sessionUser.picture),
   });
+
+  await sendConfirmationIfNeeded(user);
+
+  return user;
+}
+
+/**
+ * Envia o e-mail de confirmação no primeiro acesso (ou quando o cadastro
+ * ainda não foi confirmado e não há token pendente).
+ *
+ * Falhas aqui nunca interrompem o login: o banner do painel oferece o reenvio.
+ */
+async function sendConfirmationIfNeeded(user: {
+  id: string;
+  name: string;
+  email: string | null;
+  email_confirmed_at: Date | null;
+}) {
+  if (!user.email || user.email_confirmed_at) return;
+
+  try {
+    const prepared = await prepareUserEmailConfirmation(user.id);
+    if (!prepared || prepared.status !== "pending") return;
+
+    await sendUserEmailConfirmation({
+      to: prepared.email,
+      name: prepared.name,
+      token: prepared.token,
+    });
+  } catch (error) {
+    console.error("Falha ao enviar e-mail de confirmação do cadastro", error);
+  }
 }

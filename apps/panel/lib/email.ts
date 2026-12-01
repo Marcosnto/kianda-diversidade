@@ -127,3 +127,68 @@ export async function sendNewsletterConfirmation({
     text,
   });
 }
+
+/**
+ * Envia o e-mail de confirmação do endereço cadastrado na conta do painel.
+ * O link aponta para a rota pública do painel (`/confirmar-email`).
+ */
+export async function sendUserEmailConfirmation({
+	to,
+	name,
+	token,
+}: {
+	to: string;
+	name: string;
+	token: string;
+}) {
+	const siteUrl = getSiteUrl();
+	const confirmUrl = `${siteUrl}/confirmar-email?token=${encodeURIComponent(token)}`;
+	const firstName = name.trim().split(/\s+/)[0] || "";
+
+	const text = [
+		`Oi${firstName ? `, ${firstName}` : ""}!`,
+		"",
+		"Precisamos confirmar o seu e-mail para concluir o cadastro na Kianda Diversidade.",
+		"",
+		`Confirme acessando: ${confirmUrl}`,
+		"",
+		"Se você não fez esse cadastro, basta ignorar este e-mail.",
+		"",
+		"Kianda Diversidade",
+	].join("\n");
+
+	const bodyHtml = `
+		<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">Oi${firstName ? `, ${escapeHtml(firstName)}` : ""}!</p>
+		<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">
+			Precisamos confirmar o seu e-mail para concluir o cadastro na Kianda Diversidade.
+		</p>
+		<p style="margin: 0 0 16px;">
+			<a href="${confirmUrl}" style="display: inline-block; background: ${EMAIL_BRAND_DARK}; color: ${EMAIL_BRAND_LIGHT}; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+				Confirmar e-mail
+			</a>
+		</p>
+		<p style="margin: 0; font-size: 15px; line-height: 1.65; color: #374151;">
+			Se você não fez esse cadastro, basta ignorar este e-mail.
+		</p>
+	`;
+
+	await sendEmail({
+		to: [to],
+		subject: "Confirme seu e-mail na Kianda Diversidade",
+		html: renderEmailLayout({
+			siteUrl,
+			bodyHtml,
+			title: "Confirme seu e-mail na Kianda Diversidade",
+		}),
+		text,
+	});
+}
+
+function escapeHtml(value: string) {
+	return value
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
