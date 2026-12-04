@@ -25,6 +25,9 @@ export const useNewsletter = () => {
   });
 
   const onSubmit = (values: NewsletterFormValues) => {
+		// Evita inscrições duplicadas por duplo clique/Enter repetido.
+		if (isPending) return;
+
     setSuccessMessage(null);
     setErrorMessage(null);
 

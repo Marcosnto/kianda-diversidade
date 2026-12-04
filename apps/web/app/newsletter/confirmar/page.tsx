@@ -20,7 +20,7 @@ export default async function ConfirmNewsletterPage({ searchParams }: Props) {
 		? await confirmNewsletterSubscription(token)
 		: null;
 
-	if (subscriber) {
+	if (subscriber?.shouldSendWelcome) {
 		await sendWelcomeEmail({
 			to: subscriber.email,
 			unsubscribeToken: subscriber.unsubscribeToken,

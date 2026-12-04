@@ -8,6 +8,10 @@ export type NewsletterSubscriptionResult =
 /**
  * Cria (ou reaproveita) a inscrição de um e-mail na newsletter.
  * Retorna o token de confirmação para o envio do e-mail via SES.
+ *
+ * O token só é retornado quando esta chamada efetivamente o criou
+ * (`shouldSend`). Inscrições repetidas do mesmo e-mail reaproveitam o token
+ * pendente e não disparam novos e-mails.
  */
 export async function subscribeToNewsletter(
 	email: string,
@@ -23,21 +27,33 @@ export async function subscribeToNewsletter(
 	}
 
 	if (existing) {
+		// Já existe token pendente: reaproveita e não reenvia o e-mail.
+		if (existing.confirmation_token) {
+			return { result: { status: "resent" }, token: null };
+		}
+
 		const token = crypto.randomUUID();
-		await prisma.newsletterSubscriber.update({
-			where: { id: existing.id },
+		// Update condicional: só a requisição que gravou o token envia o e-mail.
+		const { count } = await prisma.newsletterSubscriber.updateMany({
+			where: { id: existing.id, confirmation_token: null },
 			data: { confirmation_token: token },
 		});
-		return { result: { status: "resent" }, token };
+
+		return { result: { status: "resent" }, token: count === 1 ? token : null };
 	}
 
 	const token = crypto.randomUUID();
-	await prisma.newsletterSubscriber.create({
-		data: {
-			email: normalizedEmail,
-			confirmation_token: token,
-		},
-	});
+	try {
+		await prisma.newsletterSubscriber.create({
+			data: {
+				email: normalizedEmail,
+				confirmation_token: token,
+			},
+		});
+	} catch {
+		// Corrida: outra requisição criou o inscrito primeiro. Não envia e-mail.
+		return { result: { status: "resent" }, token: null };
+	}
 
 	return { result: { status: "created" }, token };
 }
@@ -45,6 +61,10 @@ export async function subscribeToNewsletter(
 /**
  * Confirma a inscrição a partir do token recebido por e-mail.
  * Retorna os dados do inscrito (ou `null` quando o token é inválido).
+ *
+ * `shouldSendWelcome` é `true` apenas para a chamada que efetivamente
+ * confirmou a inscrição, evitando e-mails de boas-vindas duplicados quando a
+ * página de confirmação é recarregada ou aberta mais de uma vez.
  */
 export async function confirmNewsletterSubscription(token: string) {
 	const subscriber = await prisma.newsletterSubscriber.findUnique({
@@ -55,8 +75,9 @@ export async function confirmNewsletterSubscription(token: string) {
 
 	const unsubscribeToken = subscriber.unsubscribe_token ?? crypto.randomUUID();
 
-	await prisma.newsletterSubscriber.update({
-		where: { id: subscriber.id },
+	// Update condicional: se outra requisição já confirmou, `count` é 0.
+	const { count } = await prisma.newsletterSubscriber.updateMany({
+		where: { id: subscriber.id, is_confirmed: false },
 		data: {
 			is_confirmed: true,
 			confirmed_at: new Date(),
@@ -65,7 +86,22 @@ export async function confirmNewsletterSubscription(token: string) {
 		},
 	});
 
-	return { email: subscriber.email, unsubscribeToken };
+	if (count === 0) {
+		const current = await prisma.newsletterSubscriber.findUnique({
+			where: { id: subscriber.id },
+			select: { email: true, unsubscribe_token: true },
+		});
+
+		if (!current) return null;
+
+		return {
+			email: current.email,
+			unsubscribeToken: current.unsubscribe_token ?? unsubscribeToken,
+			shouldSendWelcome: false,
+		};
+	}
+
+	return { email: subscriber.email, unsubscribeToken, shouldSendWelcome: true };
 }
 
 /**

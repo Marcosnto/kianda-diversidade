@@ -101,22 +101,25 @@ export function SubscribersTable({
   };
 
   const resendConfirmation = (subscriber: PanelSubscriberListItem) => {
-    setResendingId(subscriber.id);
+		// Evita reenvios duplicados por duplo clique.
+		if (resendingId === subscriber.id) return;
 
-    startResend(async () => {
-      const result = await resendConfirmationAction(subscriber.id);
-      setResendingId(null);
+		setResendingId(subscriber.id);
 
-      if (!result.ok) {
-        toast.error(result.error ?? "Falha ao reenviar o e-mail.");
-        return;
-      }
+		startResend(async () => {
+			const result = await resendConfirmationAction(subscriber.id);
+			setResendingId(null);
 
-      toast.success(
-        `E-mail de confirmação reenviado para ${subscriber.email}.`,
-      );
-    });
-  };
+			if (!result.ok) {
+				toast.error(result.error ?? "Falha ao reenviar o e-mail.");
+				return;
+			}
+
+			toast.success(
+				`E-mail de confirmação reenviado para ${subscriber.email}.`,
+			);
+		});
+	};;
 
   return (
     <div className="flex flex-col gap-4">
