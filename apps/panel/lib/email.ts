@@ -6,6 +6,7 @@ import {
   EMAIL_BRAND_LIGHT,
   renderEmailLayout,
 } from "@workspace/db/email-layout";
+import { getPanelUrl } from "@/lib/panel-url";
 
 const region = process.env.AWS_SES_REGION ?? "sa-east-1";
 
@@ -130,34 +131,36 @@ export async function sendNewsletterConfirmation({
 
 /**
  * Envia o e-mail de confirmação do endereço cadastrado na conta do painel.
- * O link aponta para a rota pública do painel (`/confirmar-email`).
+ * O link aponta para a rota pública do painel (`/confirmar-email`), no host
+ * definido por `NEXT_PUBLIC_PANEL_URL`.
  */
 export async function sendUserEmailConfirmation({
-	to,
-	name,
-	token,
+  to,
+  name,
+  token,
 }: {
-	to: string;
-	name: string;
-	token: string;
+  to: string;
+  name: string;
+  token: string;
 }) {
-	const siteUrl = getSiteUrl();
-	const confirmUrl = `${siteUrl}/confirmar-email?token=${encodeURIComponent(token)}`;
-	const firstName = name.trim().split(/\s+/)[0] || "";
+  const siteUrl = getSiteUrl();
+  const panelUrl = getPanelUrl();
+  const confirmUrl = `${panelUrl}/confirmar-email?token=${encodeURIComponent(token)}`;
+  const firstName = name.trim().split(/\s+/)[0] || "";
 
-	const text = [
-		`Oi${firstName ? `, ${firstName}` : ""}!`,
-		"",
-		"Precisamos confirmar o seu e-mail para concluir o cadastro na Kianda Diversidade.",
-		"",
-		`Confirme acessando: ${confirmUrl}`,
-		"",
-		"Se você não fez esse cadastro, basta ignorar este e-mail.",
-		"",
-		"Kianda Diversidade",
-	].join("\n");
+  const text = [
+    `Oi${firstName ? `, ${firstName}` : ""}!`,
+    "",
+    "Precisamos confirmar o seu e-mail para concluir o cadastro na Kianda Diversidade.",
+    "",
+    `Confirme acessando: ${confirmUrl}`,
+    "",
+    "Se você não fez esse cadastro, basta ignorar este e-mail.",
+    "",
+    "Kianda Diversidade",
+  ].join("\n");
 
-	const bodyHtml = `
+  const bodyHtml = `
 		<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">Oi${firstName ? `, ${escapeHtml(firstName)}` : ""}!</p>
 		<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #374151;">
 			Precisamos confirmar o seu e-mail para concluir o cadastro na Kianda Diversidade.
@@ -172,23 +175,23 @@ export async function sendUserEmailConfirmation({
 		</p>
 	`;
 
-	await sendEmail({
-		to: [to],
-		subject: "Confirme seu e-mail na Kianda Diversidade",
-		html: renderEmailLayout({
-			siteUrl,
-			bodyHtml,
-			title: "Confirme seu e-mail na Kianda Diversidade",
-		}),
-		text,
-	});
+  await sendEmail({
+    to: [to],
+    subject: "Confirme seu e-mail na Kianda Diversidade",
+    html: renderEmailLayout({
+      siteUrl,
+      bodyHtml,
+      title: "Confirme seu e-mail na Kianda Diversidade",
+    }),
+    text,
+  });
 }
 
 function escapeHtml(value: string) {
-	return value
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&#39;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }

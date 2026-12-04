@@ -9,6 +9,7 @@
     "AWS_SECRET_ACCESS_KEY",
     "AWS_SES_FROM_EMAIL",
     "NEXT_PUBLIC_SITE_URL",
+    "NEXT_PUBLIC_PANEL_URL",
     "VERCEL_URL"
   ],
   "tasks": {

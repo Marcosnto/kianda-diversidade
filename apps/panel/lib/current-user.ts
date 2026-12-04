@@ -55,6 +55,10 @@ export async function getCurrentDatabaseUser() {
  * Envia o e-mail de confirmação no primeiro acesso (ou quando o cadastro
  * ainda não foi confirmado e não há token pendente).
  *
+ * O envio só acontece na requisição que efetivamente criou o token
+ * (`shouldSend`), evitando e-mails duplicados quando o painel renderiza
+ * layout + página + actions em paralelo.
+ *
  * Falhas aqui nunca interrompem o login: o banner do painel oferece o reenvio.
  */
 async function sendConfirmationIfNeeded(user: {
@@ -66,8 +70,12 @@ async function sendConfirmationIfNeeded(user: {
   if (!user.email || user.email_confirmed_at) return;
 
   try {
-    const prepared = await prepareUserEmailConfirmation(user.id);
-    if (!prepared || prepared.status !== "pending") return;
+    const prepared = await prepareUserEmailConfirmation(user.id, {
+      claim: true,
+    });
+    if (!prepared || prepared.status !== "pending" || !prepared.shouldSend) {
+      return;
+    }
 
     await sendUserEmailConfirmation({
       to: prepared.email,

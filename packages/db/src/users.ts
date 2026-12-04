@@ -123,8 +123,15 @@ export async function getUserEmailConfirmationState(
 /**
  * Gera (ou reutiliza) o token de confirmação de e-mail do usuário.
  * Retorna `null` quando o usuário não existe ou não tem e-mail.
+ *
+ * `claim` é usado pelo fluxo de envio: apenas a chamada que efetivamente
+ * criou o token recebe `shouldSend: true`. Assim, renders concorrentes do
+ * painel (layout + página + actions) não disparam e-mails duplicados.
  */
-export async function prepareUserEmailConfirmation(userId: string) {
+export async function prepareUserEmailConfirmation(
+  userId: string,
+  { claim = false }: { claim?: boolean } = {},
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -144,13 +151,46 @@ export async function prepareUserEmailConfirmation(userId: string) {
   const token = user.email_confirmation_token ?? crypto.randomUUID();
 
   if (!user.email_confirmation_token) {
+    if (claim) {
+      // Update condicional: só a requisição que de fato gravou o token deve
+      // enviar o e-mail. Se outra já gravou, `count` é 0 e o envio é pulado.
+      const { count } = await prisma.user.updateMany({
+        where: { id: user.id, email_confirmation_token: null },
+        data: { email_confirmation_token: token },
+      });
+
+      if (count === 0) {
+        return {
+          status: "pending" as const,
+          email: user.email,
+          name: user.name,
+          token,
+          shouldSend: false,
+        };
+      }
+
+      return {
+        status: "pending" as const,
+        email: user.email,
+        name: user.name,
+        token,
+        shouldSend: true,
+      };
+    }
+
     await prisma.user.update({
       where: { id: user.id },
       data: { email_confirmation_token: token },
     });
   }
 
-  return { status: "pending" as const, email: user.email, name: user.name, token };
+  return {
+    status: "pending" as const,
+    email: user.email,
+    name: user.name,
+    token,
+    shouldSend: false,
+  };
 }
 
 /**

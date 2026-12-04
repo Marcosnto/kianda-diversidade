@@ -64,6 +64,20 @@ desenvolvimento e na Vercel:
 AUTH0_ROLES_CLAIM="https://kiandadiversidade.com/roles"
 ```
 
+### URLs do site e do painel
+
+O site público e o painel rodam em hosts diferentes. O link de confirmação de
+e-mail e os redirecionamentos de login usam `NEXT_PUBLIC_PANEL_URL`, então
+configure-a no app `panel` (local e na Vercel):
+
+```env
+NEXT_PUBLIC_SITE_URL="https://kiandadiversidade.com"   # site público (e-mails da newsletter)
+NEXT_PUBLIC_PANEL_URL="https://painel.kiandadiversidade.com" # host do painel
+```
+
+Sem `NEXT_PUBLIC_PANEL_URL`, o painel cai para `NEXT_PUBLIC_SITE_URL`. Se o
+domínio do site não servir o app `panel`, o link de confirmação retorna 404.
+
 Depois de alterar roles ou a Action de login, encerre a sessão e entre novamente
 para que o Auth0 emita tokens com os claims atualizados.
 

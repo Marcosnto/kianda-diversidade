@@ -44,8 +44,10 @@ export async function setUserEmailAction(
       };
     }
 
-    const prepared = await prepareUserEmailConfirmation(user.id);
-    if (prepared?.status === "pending") {
+    const prepared = await prepareUserEmailConfirmation(user.id, {
+      claim: true,
+    });
+    if (prepared?.status === "pending" && prepared.shouldSend) {
       await sendUserEmailConfirmation({
         to: prepared.email,
         name: prepared.name,
@@ -97,6 +99,8 @@ export async function resendUserConfirmationAction(
       return { ok: false, error: "Este e-mail já está confirmado." };
     }
 
+    // Reenvio explícito: o usuário pediu uma nova mensagem, então envia
+    // mesmo que o token já exista.
     await sendUserEmailConfirmation({
       to: prepared.email,
       name: prepared.name,

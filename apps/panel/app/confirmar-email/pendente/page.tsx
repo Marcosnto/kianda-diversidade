@@ -6,6 +6,7 @@ import { EmailRegistrationForm } from "@/app/panel/email-registration-form";
 import { getAuthorizationContext } from "@/lib/authorization";
 import { getCurrentDatabaseUser } from "@/lib/current-user";
 import { isEmailConfigured } from "@/lib/email";
+import { getPanelUrl } from "@/lib/panel-url";
 
 export const metadata: Metadata = {
   title: "Confirme seu e-mail | Kianda Diversidade",
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ConfirmEmailPendingPage() {
   const authorization = await getAuthorizationContext();
-  if (!authorization) redirect("/auth/login");
+  if (!authorization) redirect(`${getPanelUrl()}/auth/login`);
 
   const user = await getCurrentDatabaseUser();
   const confirmation = await getUserEmailConfirmationState(user.id);
